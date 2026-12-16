@@ -196,11 +196,11 @@ const PERIODS = [
 ];
 
 const MILESTONES = [
-  { icon: 'i-star',  name: 'Экватор службы',        sub: 'половина срока службы' },
-  { icon: 'i-clock', name: '100 дней до увольнения', sub: 'осталось менее ста дней', offset: 100 },
-  { icon: 'i-cal',   name: '30 дней до увольнения',  sub: 'последний месяц службы', offset: 30 },
-  { icon: 'i-flag',  name: '7 дней до увольнения',   sub: 'последняя неделя службы', offset: 7 },
-  { icon: 'i-home',  name: 'Увольнение в запас',     sub: 'окончание срока службы', offset: 0 }
+  { icon: 'i-star',  name: 'Экватор службы',          sub: 'половина срока пройдена' },
+  { icon: 'i-clock', name: 'Рубеж ста дней',          sub: 'до увольнения сто дней',    offset: 100 },
+  { icon: 'i-cal',   name: 'Последний месяц службы',  sub: 'до увольнения тридцать дней', offset: 30 },
+  { icon: 'i-flag',  name: 'Последняя неделя службы', sub: 'до увольнения семь дней',   offset: 7 },
+  { icon: 'i-home',  name: 'Увольнение в запас',      sub: 'окончание срока службы',    offset: 0 }
 ];
 
 let startDate = null, endDate = null, timerId = null;
@@ -305,7 +305,7 @@ function renderMilestones() {
   if (next) {
     $('ntName').textContent = next.m.name;
     $('ntDays').textContent = next.d;
-    $('ntDaysLabel').textContent = plural(next.d, ['день', 'дня', 'дней']);
+    $('ntDaysLabel').textContent = plural(next.d, ['день до этапа', 'дня до этапа', 'дней до этапа']);
     $('ntDate').textContent = 'дата этапа: ' + fmtDate(next.m.date);
   } else {
     $('ntName').textContent = 'Служба завершена';
