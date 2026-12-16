@@ -2,7 +2,7 @@
 // Ссылка на приложение в Telegram (после /newapp в @BotFather):
 const APP_LINK_TG = 'https://t.me/ВАШ_БОТ/ВАШ_SHORT_NAME';
 // Диплинк приложения в MAX (имя бота на платформе MAX для партнёров):
-const APP_LINK_MAX = 'https://max.ru/ВАШ_БОТ?startapp';
+const APP_LINK_MAX = 'https://max.ru/se1000009051_bot?startapp';
 // Ссылка на сообщество ВКонтакте:
 const VK_LINK = 'https://vk.ru/rosgvardszo';
 // ================================================
