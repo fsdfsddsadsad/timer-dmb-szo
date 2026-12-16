@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ДМБ таймер · СЗО</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Oswald:wght@400;500;600;700&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+
+<!-- SVG-спрайт иконок -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-clock"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></g>
+    <g id="i-list"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/></g>
+    <g id="i-doc"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></g>
+    <g id="i-shield"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></g>
+    <g id="i-star"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></g>
+    <g id="i-flag"><path d="M5 21V4"/><path d="M5 4h14l-3 4 3 4H5"/></g>
+    <g id="i-home"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></g>
+    <g id="i-check"><path d="M4 12l5 5L20 6"/></g>
+    <g id="i-cal"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></g>
+    <g id="i-share"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 13v7h14v-7"/></g>
+    <g id="i-edit"><path d="M4 20l4-1L20 7l-3-3L5 16l-1 4z"/></g>
+    <g id="i-link"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M18 13v7H4V6h7"/></g>
+  </defs>
+</svg>
+
+<canvas id="confetti"></canvas>
+
+<header id="topbar">
+  <img class="top-emblem" src="assets/emblem-szo.png?v=2" alt="">
+  <div class="brand">ДМБ ТАЙМЕР · СЗО</div>
+  <div class="subbrand">Сервис сообщества «Росгвардия. Северо-Западный округ»</div>
+  <div class="sysline"><span id="sysStatus">СЛУЖБА ИДЁТ</span><span id="operator"></span></div>
+</header>
+
+<!-- ЭКРАН НАСТРОЙКИ -->
+<section id="setup" class="hidden">
+  <div class="panel">
+    <div class="panel-head">Сведения о периоде службы</div>
+    <label for="startDate">Дата начала службы</label>
+    <input type="date" id="startDate">
+    <label for="endDate">Дата увольнения в запас</label>
+    <input type="date" id="endDate">
+    <div class="chips">
+      <button type="button" class="chip" data-months="12">12 МЕС</button>
+      <button type="button" class="chip" data-months="18">18 МЕС</button>
+      <button type="button" class="chip" data-months="24">24 МЕС</button>
+    </div>
+    <p class="hint left">Укажите срок кнопкой или введите дату увольнения вручную.</p>
+  </div>
+  <button id="saveBtn" class="btn-primary">Сохранить сведения</button>
+  <button id="cancelBtn" class="btn-ghost hidden">Отмена</button>
+  <p class="disclaimer">Неофициальный сервис сообщества. Не является сервисом Росгвардии.</p>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ -->
+<div id="app" class="hidden">
+  <main>
+
+    <!-- ТАБ 1: СЛУЖБА -->
+    <section id="screen-service" class="screen">
+      <div class="panel hero">
+        <div class="hero-side left" aria-hidden="true">СЕВЕРО-ЗАПАДНЫЙ ОКРУГ</div>
+        <div class="hero-side right" aria-hidden="true">РОСГВАРДИЯ · СРОК СЛУЖБЫ</div>
+        <div class="panel-head">Обратный отсчёт до увольнения в запас</div>
+        <div class="status" id="status"><span id="statusText">СЛУЖБА ИДЁТ</span></div>
+
+        <div class="tag-scene" id="tagScene">
+          <div class="chain-mount" aria-hidden="true"></div>
+          <svg class="chain" viewBox="0 0 260 130" aria-hidden="true">
+            <path d="M52 -6C60 50 96 76 126 100"/>
+            <path d="M208 -6C200 50 164 76 134 100"/>
+          </svg>
+          <div class="tag tag-back">
+            <div class="tag-hole"></div>
+            <div class="tag-stamp">РОСГВАРДИЯ · СЗО</div>
+            <div class="tag-percent" id="tagPercent">0,00%</div>
+            <div class="tag-sub">срока службы пройдено</div>
+            <div class="tag-line"></div>
+            <div class="tag-sub">СЕВЕРО-ЗАПАДНЫЙ ОКРУГ</div>
+          </div>
+          <div class="tag-swing" id="tagSwing">
+            <div class="tag tag-front">
+              <div class="tag-hole"></div>
+              <div class="tag-top">ЛИЧНЫЙ ЖЕТОН · СРОК СЛУЖБЫ</div>
+              <div class="tag-days" id="days">0</div>
+              <div class="tag-label" id="daysLabel">дней до увольнения</div>
+              <div class="tag-line"></div>
+              <div class="tag-serial" id="tagSerial">№ СЗО-00000000</div>
+              <div class="tag-done hidden" id="tagDone">УВОЛЕН<br>В ЗАПАС</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="clock">
+          <div class="clock-cell"><b id="ch">00</b><span>часов</span></div>
+          <div class="clock-sep">:</div>
+          <div class="clock-cell"><b id="cm">00</b><span>минут</span></div>
+          <div class="clock-sep">:</div>
+          <div class="clock-cell"><b id="cs">00</b><span>секунд</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">Прохождение службы</div>
+        <div class="percent-row"><b id="percent">0,00%</b><span>срока службы пройдено</span></div>
+        <div class="bar"><div id="barFill"></div></div>
+        <div class="hint left" id="passedInfo"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">Текущий период службы</div>
+        <div class="period-row">
+          <div class="period-icon" id="periodIcon"><svg class="ic"><use href="#i-shield"/></svg></div>
+          <div class="period-info">
+            <b id="periodName">Начальный период службы</b>
+            <span class="hint" id="periodNext"></span>
+          </div>
+        </div>
+        <div class="bar thin"><div id="periodBarFill"></div></div>
+      </div>
+
+      <div class="panel quote-panel" id="quotePanel">
+        <div class="panel-head">Уставная строка</div>
+        <div class="quote" id="quote"></div>
+        <div class="hint tap-hint">нажмите, чтобы сменить строку</div>
+      </div>
+
+      <button id="shareBtn" class="btn-primary"><svg class="ic"><use href="#i-share"/></svg> Поделиться сводкой</button>
+    </section>
+
+    <!-- ТАБ 2: ЭТАПЫ -->
+    <section id="screen-stages" class="screen hidden">
+      <div class="panel next-target">
+        <div class="panel-head">Ближайший этап</div>
+        <div class="nt-name" id="ntName">—</div>
+        <div class="nt-days"><b id="ntDays">0</b><span id="ntDaysLabel">дней</span></div>
+        <div class="hint" id="ntDate"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">План прохождения службы</div>
+        <div id="milestones"></div>
+      </div>
+    </section>
+
+    <!-- ТАБ 3: СВЕДЕНИЯ -->
+    <section id="screen-info" class="screen hidden">
+      <div class="panel">
+        <div class="panel-head">Карточка военнослужащего</div>
+        <div class="doc-rows">
+          <div class="doc-row"><span>Военнослужащий</span><b id="docName">—</b></div>
+          <div class="doc-row"><span>Дата начала службы</span><b id="docStart">—</b></div>
+          <div class="doc-row"><span>Дата увольнения в запас</span><b id="docEnd">—</b></div>
+          <div class="doc-row"><span>Срок службы</span><b id="docTerm">—</b></div>
+          <div class="doc-row"><span>Пройдено срока</span><b id="docPercent">—</b></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">Сводка по сроку службы</div>
+        <div class="grid">
+          <div class="mini"><svg class="ic"><use href="#i-check"/></svg><b id="passedDays">0</b><span>дней пройдено</span></div>
+          <div class="mini"><svg class="ic"><use href="#i-clock"/></svg><b id="leftDays">0</b><span>дней осталось</span></div>
+          <div class="mini"><svg class="ic"><use href="#i-cal"/></svg><b id="weeksLeft">0</b><span>недель осталось</span></div>
+          <div class="mini"><svg class="ic"><use href="#i-star"/></svg><b id="weekendsLeft">0</b><span>выходных осталось</span></div>
+        </div>
+      </div>
+      <button id="editBtn" class="btn-ghost"><svg class="ic"><use href="#i-edit"/></svg> Изменить сведения</button>
+    </section>
+
+    <!-- ТАБ 4: ОКРУГ -->
+    <section id="screen-district" class="screen hidden">
+      <div class="panel district">
+        <img class="district-emblem" src="assets/emblem-szo.png?v=2" alt="">
+        <div class="district-name">Росгвардия.<br>Северо-Западный округ</div>
+        <p class="hint">Официальное сообщество округа ВКонтакте. Новости службы, события и материалы сообщества.</p>
+        <a id="vkBtn" class="btn-primary" href="https://vk.ru/rosgvardszo" target="_blank" rel="noopener"><svg class="ic"><use href="#i-link"/></svg> Сообщество ВКонтакте</a>
+      </div>
+      <div class="panel">
+        <div class="panel-head">О сервисе</div>
+        <p class="about">ДМБ таймер — сервис сообщества для военнослужащих по призыву: обратный отсчёт до увольнения в запас, этапы и сводка по сроку службы. Сведения хранятся в вашем аккаунте Telegram и не передаются третьим лицам.</p>
+        <p class="disclaimer">Неофициальный сервис сообщества «Росгвардия. Северо-Западный округ». Не является сервисом Росгвардии и не публикует сведений ограниченного доступа.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ТАБ-БАР -->
+  <nav id="tabbar">
+    <button class="tab active" data-screen="screen-service"><svg class="ic"><use href="#i-clock"/></svg><span>СЛУЖБА</span></button>
+    <button class="tab" data-screen="screen-stages"><svg class="ic"><use href="#i-list"/></svg><span>ЭТАПЫ</span></button>
+    <button class="tab" data-screen="screen-info"><svg class="ic"><use href="#i-doc"/></svg><span>СВЕДЕНИЯ</span></button>
+    <button class="tab" data-screen="screen-district"><svg class="ic"><use href="#i-shield"/></svg><span>ОКРУГ</span></button>
+  </nav>
+</div>
+
+<script src="app.js?v=4"></script>
+</body>
+</html>
