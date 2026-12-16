@@ -28,11 +28,14 @@ function loadScript(src, timeout) {
 }
 
 async function detectPlatform() {
-  await Promise.all([
-    loadScript('https://telegram.org/js/telegram-web-app.js', 2000),
-    loadScript('https://st.max.ru/js/max-web-app.js', 2000)
-  ]);
+  // Сначала Telegram (внутри Telegram он отвечает мгновенно), и только если это
+  // не Telegram — грузим мост MAX. Так в MAX не тратим время на telegram.org,
+  // а в браузере общий таймаут остаётся небольшим.
+  await loadScript('https://telegram.org/js/telegram-web-app.js', 1000);
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (!(tg && tg.initData)) {
+    await loadScript('https://st.max.ru/js/max-web-app.js', 1800);
+  }
   if (tg && tg.initData) {
     TG = tg;
     inTG = true;
@@ -44,7 +47,7 @@ async function detectPlatform() {
         TG.setBackgroundColor('#140a0d');
       }
     } catch (e) {}
-  } else if (window.WebApp && window.WebApp.initDataUnsafe && window.WebApp.initDataUnsafe.user) {
+  } else if (window.WebApp && (window.WebApp.initData || (window.WebApp.initDataUnsafe && window.WebApp.initDataUnsafe.user))) {
     MAX = window.WebApp;
     try {
       if (MAX.ready) MAX.ready();
