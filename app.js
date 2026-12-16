@@ -542,6 +542,13 @@ $('shareBtn').addEventListener('click', () => {
     }
   } catch (e) {}
 
+  const note = $('storageNote');
+  if (note) {
+    if (env() === 'max') note.textContent = 'Сведения хранятся в вашем аккаунте MAX (хранилище устройства) и не передаются третьим лицам.';
+    else if (env() === 'tg') note.textContent = 'Сведения хранятся в вашем аккаунте Telegram (CloudStorage) и не передаются третьим лицам.';
+    else note.textContent = 'Сведения хранятся локально в этом браузере и не передаются третьим лицам.';
+  }
+
   const s = await store.get('dmb_start');
   const e = await store.get('dmb_end');
   if (s && e) {
