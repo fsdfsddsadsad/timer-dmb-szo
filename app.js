@@ -8,37 +8,53 @@ const VK_LINK = 'https://vk.ru/rosgvardszo';
 // ================================================
 
 // ---------- Определение платформы: Telegram / MAX / обычный браузер ----------
-const TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-const inTG = !!(TG && TG.initData); // initData непустой только внутри Telegram
-let MAX = null; // window.WebApp из MAX Bridge, если запущены внутри MAX
+// Мосты грузятся динамически и параллельно, с таймаутом: блокирующий <script>
+// или render-blocking стили могли подвесить страницу белым экраном в WebView MAX.
+let TG = null;
+let MAX = null;
+let inTG = false;
 
-function loadMaxBridge() {
+function loadScript(src, timeout) {
   return new Promise(resolve => {
-    if (window.WebApp && window.WebApp.initDataUnsafe) return resolve(window.WebApp);
     let done = false;
-    const finish = () => { if (!done) { done = true; resolve(window.WebApp || null); } };
+    const finish = () => { if (!done) { done = true; resolve(); } };
     const s = document.createElement('script');
-    s.src = 'https://st.max.ru/js/max-web-app.js';
+    s.src = src;
     s.onload = finish;
     s.onerror = finish;
-    setTimeout(finish, 2500);
+    setTimeout(finish, timeout);
     document.head.appendChild(s);
   });
 }
 
+async function detectPlatform() {
+  await Promise.all([
+    loadScript('https://telegram.org/js/telegram-web-app.js', 2000),
+    loadScript('https://st.max.ru/js/max-web-app.js', 2000)
+  ]);
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg && tg.initData) {
+    TG = tg;
+    inTG = true;
+    try {
+      TG.ready();
+      TG.expand();
+      if (TG.isVersionAtLeast('6.1')) {
+        TG.setHeaderColor('#140a0d');
+        TG.setBackgroundColor('#140a0d');
+      }
+    } catch (e) {}
+  } else if (window.WebApp && window.WebApp.initDataUnsafe && window.WebApp.initDataUnsafe.user) {
+    MAX = window.WebApp;
+    try {
+      if (MAX.ready) MAX.ready();
+      if (MAX.expand) MAX.expand();
+    } catch (e) {}
+  }
+}
+
 const env = () => (inTG ? 'tg' : MAX ? 'max' : 'web');
 const bridge = () => (inTG ? TG : MAX);
-
-if (TG) {
-  TG.ready();
-  TG.expand();
-  try {
-    if (TG.isVersionAtLeast('6.1')) {
-      TG.setHeaderColor('#140a0d');
-      TG.setBackgroundColor('#140a0d');
-    }
-  } catch (e) {}
-}
 
 // ---------- Хранилище: Telegram CloudStorage / MAX DeviceStorage / localStorage ----------
 function localGet(key) {
@@ -528,10 +544,7 @@ $('shareBtn').addEventListener('click', () => {
 
 // ---------- Старт ----------
 (async function init() {
-  if (!inTG) {
-    const w = await loadMaxBridge();
-    if (w && w.initDataUnsafe && w.initDataUnsafe.user) MAX = w;
-  }
+  await detectPlatform();
   try {
     const user = inTG
       ? (TG.initDataUnsafe && TG.initDataUnsafe.user)
